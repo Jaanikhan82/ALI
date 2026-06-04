@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MVP Video Generator</title>
+</head>
+<body style="font-family:Arial;text-align:center;padding:40px;">
+
+<h2>🎬 Simple Video Generator MVP</h2>
+
+<textarea id="prompt" placeholder="Enter prompt..." style="width:80%;height:120px;"></textarea>
+
+<br><br>
+
+<button onclick="generate()">Generate Video</button>
+
+<h3 id="status">Idle</h3>
+
+<video id="video" controls style="width:80%;margin-top:20px;"></video>
+
+<script>
+const apiBase = window.location.hostname === "localhost"
+  ? "http://localhost:3000/api"
+  : "https://your-app.onrender.com/api";
+
+function showError(message) {
+  document.getElementById("status").innerText = message;
+}
+
+async function generate() {
+  const prompt = document.getElementById("prompt").value;
+
+  document.getElementById("status").innerText = "Sending request...";
+
+  const res = await fetch(`${apiBase}/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt })
+  });
+
+  const data = await res.json();
+
+  if (!data.id) {
+    showError("Video generation failed. Try again.");
+    return;
+  }
+
+  document.getElementById("status").innerText = "Processing video...";
+
+  checkStatus(data.id);
+}
+
+async function checkStatus(id) {
+  const interval = setInterval(async () => {
+
+    const res = await fetch(`${apiBase}/status/${id}`);
+    const data = await res.json();
+
+    if (data.status === "processing") {
+      document.getElementById("status").innerText = "Rendering...";
+    }
+
+    if (data.status === "completed") {
+      clearInterval(interval);
+
+      document.getElementById("status").innerText = "Done!";
+      document.getElementById("video").src = data.videoUrl;
+    }
+
+  }, 3000);
+}
+
+</script>
+
+</body>
+</html>
